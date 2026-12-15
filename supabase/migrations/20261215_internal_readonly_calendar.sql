@@ -42,9 +42,8 @@ begin
       ) as e
       from public.event_requests r
       where r.request_status in ('Tentatively scheduled','Confirmed')
-        and (r.event_date between p_from and p_to
-          or r.setup_date between p_from and p_to
-          or r.teardown_date between p_from and p_to)
+        and (coalesce(r.setup_date,r.event_date)<=p_to
+          and coalesce(r.teardown_date,r.event_date)>=p_from)
       union all
       select jsonb_build_object(
         'id',b.id,'event_name',b.event_name,'event_date',b.event_date,
@@ -55,9 +54,8 @@ begin
       ) as e
       from public.vc_internal_bookings b
       where b.status in ('Tentative','Confirmed')
-        and (b.event_date between p_from and p_to
-          or b.setup_date between p_from and p_to
-          or b.teardown_date between p_from and p_to)
+        and (coalesce(b.setup_date,b.event_date)<=p_to
+          and coalesce(b.teardown_date,b.event_date)>=p_from)
     ) q
   ),'[]'::jsonb);
 end;
