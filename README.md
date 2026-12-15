@@ -92,6 +92,25 @@ Replace the placeholder directly in your private SQL Editor; **never commit the 
 - Database uses a distinct RLS-protected table and restricted code-verified RPCs. Migration: `supabase/migrations/20261110_internal_prebookings.sql`.
 - IMPORTANT: When this change was prepared, Supabase reported `COMING_UP` after requesting a restore from `INACTIVE`. Test real writes and admin login after it reports `ACTIVE_HEALTHY`. A GitHub commit alone is not proof of working production deployment.
 
+
+## Internal shared calendar — December 2026
+
+- URL: `/calendar.html` (read-only calendar, separate from `/?view=admin`).
+- The internal calendar uses its own shared code, validated **on the server** by `public.vc_internal_calendar`. The code is never hardcoded in browser JavaScript, HTML, config.js, or this repository.
+- Returns **only** scheduled/tentative event metadata: event name, date, time, spaces, status, setup and teardown dates. It does not expose requester or booking-owner names, phones, emails, internal notes or the shared admin code.
+- Internal manual bookings are already created in the admin tab **Pré-reservas internas → Nova pré-reserva**, protected by separate admin credentials.
+- Database setup script: `supabase/migrations/20261215_internal_readonly_calendar.sql`. Apply in Supabase SQL Editor if the migration has not successfully run. Then activate the internal viewing code **privately** in SQL Editor (never commit the real code):
+
+```sql
+update private.vc_calendar_access
+set code_hash = extensions.crypt('YOUR_PRIVATE_INTERNAL_CODE', extensions.gen_salt('bf'))
+where name = 'internal';
+```
+
+- Confirm the UPDATE affects one row. The internal code should be distinct from the management code. No calendar data will load until the server function and code are configured.
+- **Status at creation:** the Supabase project reported `ACTIVE_HEALTHY` but SQL execution and migration tools returned database connection timeouts; therefore the SQL deployment and live login were **not verified**. The GitHub files are complete but publication to Vercel also requires verification. Do not advertise the new calendar as operational until both tests pass.
+- A short shared code is acceptable only for a limited internal pilot; for broader rollout use individual access and request throttling to reduce accidental disclosure or brute-force risk.
+
 ## Known limitations / next work
 
 - Supabase project and initial manager authentication must be set up by authorized account owner.
